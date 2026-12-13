@@ -1,0 +1,24 @@
+#prim: 9, nvertex: 4
+Node1: -0.05	-0.05	-0.006
+Node2: -0.05	0.05	-0.006
+Node3: 0.05	0.05	-0.006
+Node4: 0.05	-0.05	-0.006
+PrimOrigin: 0	0	-0.006
+Primitive lengths: 0.1	0.1
+Norm: -0	-0	-1
+#volref1: 0, volref2: -1
+#NbSegX: 10, NbSegZ: 10
+#ParentObj: 1	EType: 1
+#SurfX	SurfY	SurfZ	SurfLZ	SurfLZ
+0	0	-0.006	0.1	0.1
+#DirnCosn: 
+0, 1, 0
+-0, -0, -1
+-1, 0, 0
+#SurfLambda: 0	SurfV: 1000
+Using the input, the aspect ratio of the elements on prim: 9
+NbSegX: 10, SurfElLX: 0.01, NbSegZ: 10, SurfElLZ: 0.01, AR: 1
+After analyzing the aspect ratio of the elements
+NbSegX: 10, SurfElLX: 0.01, NbSegZ: 10, SurfElLZ: 0.01, AR: 1
+Element begin: 81, Element end: 180
+Number of elements on primitive: 100
