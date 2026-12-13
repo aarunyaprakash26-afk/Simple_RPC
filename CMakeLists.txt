@@ -1,25 +1,24 @@
-cmake_minimum_required(VERSION 3.5 FATAL_ERROR)
 
-project(BUILD_simpRPC)
- 
-find_package(Geant4 REQUIRED ui_all vis_all)
+cmake_minimum_required(VERSION 3.16)
 
-include(${Geant4_USE_FILE})
+project(NeBEMCapacitor LANGUAGES CXX)
 
-file(GLOB sources ${PROJECT_SOURCE_DIR}/src/*.cc) 
-#so wat GLOB sources does is that it tells cmake to tlook into the project source directory, and into the foler /src for all .cc files
-#this is where we'll be storing our eventaction, detectorconstruction, actioninitialization, primarygeneratoraction.cc files -> where our main stuff is 
+# C++ standard
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
-file(GLOB headers ${PROJECT_SOURCE_DIR}/include/*.hh)
-#whereas the include folders will have headers in which classes, functions will be decalred that will be used 
+# Find Garfield++
+find_package(Garfield REQUIRED)
 
-file(GLOB MACRO_FILES "macros/*.mac")
-file(COPY ${MACRO_FILES} DESTINATION ${CMAKE_CURRENT_BINARY_DIR})
+# Build executable
+add_executable(main main.cc)
+add_executable(rpc_signal rpc_signal.cc)
 
-add_executable(simpRPC simpRPC.cc ${sources})
-target_link_libraries(simpRPC PRIVATE ${Geant4_LIBRARIES})
-target_include_directories(simpRPC PRIVATE include)
-#the role of these 2 is something i didnt understand
+# Link Garfield++
+target_link_libraries(main PRIVATE Garfield::Garfield)
+target_link_libraries(rpc_signal PRIVATE Garfield::Garfield)
 
-add_custom_target(Tutorial DEPENDS simRPC)
-
+foreach(_file c2h2f4_ic4h10_sf6.gas TimingRPCGas.gas)
+  configure_file(${_file} ${_file} COPYONLY)
+endforeach()
