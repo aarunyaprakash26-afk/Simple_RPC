@@ -111,18 +111,15 @@ int main(int argc, char* argv[])
 
     TrackHeed track;
     track.SetSensor(&sensor);
-    track.SetParticle("mu-");
-    track.SetEnergy(4.e9);
+    track.SetParticle("pion");
+    track.SetEnergy(7.e9);
     track.CrossInactiveMedia(true);
 
-    AvalancheMicroscopic avalMicroscopic;
-    avalMicroscopic.SetSensor(&sensor);
+    AvalancheMicroscopic avalMicroscopic(&sensor);
     const double tMaxWindow = 0.1;
     avalMicroscopic.SetTimeWindow(0., tMaxWindow);
-    avalMicroscopic.EnableSignalCalculation();
 
-    AvalancheGrid avalgrid;
-    avalgrid.SetSensor(&sensor);
+    AvalancheGrid avalgrid(&sensor);
     avalgrid.SetGrid( XMIN, XMAX, NX, YMIN, YMAX, NY, ZMIN, ZMAX, NZ);
 
 
@@ -136,7 +133,7 @@ int main(int argc, char* argv[])
 
     for (const auto& cluster : track.GetClusters()) {
         for (const auto& electron : cluster.electrons) {
-            avalMicroscopic.AvalancheElectron(electron.x,electron.y,electron.z,electron.t,1.0,0.,0.,0.);
+            avalMicroscopic.AvalancheElectron(electron.x,electron.y,electron.z,electron.t,0.1,0.,0.,0.);
 
             avalgrid.AddElectrons(&avalMicroscopic);
         }
