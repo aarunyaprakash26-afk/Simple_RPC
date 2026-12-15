@@ -21,20 +21,13 @@
 using namespace Garfield;
 
 
-// ------------------------------------------------------------
-// FIELD MAP GRID
-// ------------------------------------------------------------
-
 constexpr unsigned int NX = 2;
 constexpr unsigned int NY = 2;
 constexpr unsigned int NZ = 8400;
-
 constexpr double XMIN = -5.0;
 constexpr double XMAX =  5.0;
-
 constexpr double YMIN = -5.0;
 constexpr double YMAX =  5.0;
-
 constexpr double ZMIN = -0.42;
 constexpr double ZMAX =  0.42;
 
@@ -50,53 +43,32 @@ int main(int argc, char* argv[])
     gas.SetMaxElectronEnergy(2.e3);  //setting max energy for avalanche simulation
     gas.Initialise(true);
 
-
-    // --------------------------------------------------------
-    // IMPORT DRIFT FIELD
-    // --------------------------------------------------------
-
     ComponentVoxel driftField;
-
     driftField.SetMesh(NX, NY, NZ, XMIN, XMAX,YMIN, YMAX,ZMIN, ZMAX);
-
     if (!driftField.LoadElectricField("RPC_drift.xyz", "XYZ", true, true)) {
         std::cerr << "Failed to load drift field.\n";
         return 1;
     }
-
     // Region 1 was assigned to the gas during map generation.
     driftField.SetMedium(1, &gas);
     driftField.EnableInterpolation();
 
-    // --------------------------------------------------------
-    // IMPORT TOP WEIGHTING FIELD
-    // --------------------------------------------------------
-
+    
     ComponentVoxel topWeightingField;
-
     topWeightingField.SetMesh( NX, NY, NZ, XMIN, XMAX, YMIN, YMAX, ZMIN, ZMAX );
-
     if (!topWeightingField.LoadWeightingField("RPC_weight_top.xyz", "XYZ", true)) {
         std::cerr << "Failed to load top weighting field.\n";
         return 1;
     }
-
     topWeightingField.EnableInterpolation();
 
-
-    // --------------------------------------------------------
-    // IMPORT BOTTOM WEIGHTING FIELD
-    // --------------------------------------------------------
-
+    
     ComponentVoxel bottomWeightingField;
-
     bottomWeightingField.SetMesh(NX, NY, NZ,XMIN, XMAX,YMIN, YMAX,ZMIN, ZMAX );
-
     if (!bottomWeightingField.LoadWeightingField("RPC_weight_bottom.xyz", "XYZ", true)) {
         std::cerr << "Failed to load bottom weighting field.\n";
         return 1;
     }
-
     bottomWeightingField.EnableInterpolation();
 
     Sensor sensor;
@@ -122,11 +94,7 @@ int main(int argc, char* argv[])
     AvalancheGrid avalgrid(&sensor);
     avalgrid.SetGrid( XMIN, XMAX, NX, YMIN, YMAX, NY, ZMIN, ZMAX, NZ);
 
-
-    // --------------------------------------------------------
-    // SIMULATION
-    // --------------------------------------------------------
-
+    // Simulation
     clock_t start = clock();
     const double z0 = 0.245; //starts at top gas gap
     track.NewTrack(0, 0, z0,0, 0, 0, -1);
