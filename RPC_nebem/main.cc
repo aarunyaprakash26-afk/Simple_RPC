@@ -1,23 +1,14 @@
 #include <TApplication.h>
-#include <TCanvas.h>
-#include <TSystem.h>
 
-#include <time.h>
 #include <iostream>
 #include <numeric>
-#include <vector>
 
 #include <fstream>
 #include <iomanip>
 
-#include "Garfield/AvalancheGrid.hh"
-#include "Garfield/AvalancheMicroscopic.hh"
-
-//#include "Garfield/ComponentParallelPlate.hh"
 #include "Garfield/ComponentNeBem3d.hh"
 #include "Garfield/GeometrySimple.hh"
 #include "Garfield/SolidBox.hh"
-#include "Garfield/SolidHole.hh"
 #include "Garfield/MediumConductor.hh"
 #include "Garfield/MediumPlastic.hh"
 #include "Garfield/ComponentVoxel.hh"
@@ -30,6 +21,7 @@
 
 using namespace Garfield;
 
+//Grid for calculating the fields
 constexpr unsigned int NX = 2;
 constexpr unsigned int NY = 2;
 constexpr unsigned int NZ = 8400;
@@ -112,7 +104,6 @@ bool WriteWeightingMap(Garfield::ComponentNeBem3d& nebem, const std::string& lab
 
 int main(int argc, char *argv[]) { 
 
-  //solid implementation of stages by chatgpt
   const std::string mode = (argc > 1) ? argv[1] : "drift"; 
   const bool weightingMode = (mode == "weighting");
   double graphiteEpsilonR = 0.0;
@@ -152,8 +143,8 @@ int main(int argc, char *argv[]) {
   double gas_halfz = 0.5*0.025;
 
 
-  const double graphite_thickness = 20.e-4; // 1 micron
-  const double copper_thickness = 0.1;   // 10 microns
+  const double graphite_thickness = 20.e-4; 
+  const double copper_thickness = 0.1;   
 
   const double graphite_halfz = 0.5 * graphite_thickness;
   const double copper_halfz = 0.5 * copper_thickness;
@@ -174,53 +165,6 @@ int main(int argc, char *argv[]) {
   MediumMagboltz gas;
   gas.LoadGasFile("c2h2f4_ic4h10_sf6.gas");
   gas.Initialise(true);
-
-  // ------------------------------------------------------------
-  // Setting up calculation for electron collision rates
-  // ------------------------------------------------------------
-
-  MediumMagboltz gasRates;
-  gasRates.LoadGasFile("c2h2f4_ic4h10_sf6.gas");
-  gasRates.SetMaxElectronEnergy(5.);
-  gasRates.EnableCrossSectionOutput();
-  gasRates.Initialise(true);
-
-  const int nLevels = gasRates.GetNumberOfLevels();
-
-  std::cout << "Number of collision levels: "
-            << nLevels << std::endl;
-  std::ofstream out("collision_rates.csv");
-  if (!out) {
-      std::cerr << "Cannot create collision_rates.csv\n";
-      return 1;
-  }
-  out << "Energy_eV,Total";
-  for (int i = 0; i < nLevels; ++i) {
-      int ngas, type;
-      std::string description;
-      double eloss;
-      gasRates.GetLevel(
-          i, ngas, type, description, eloss
-      );
-      out << ",Level_" << i;
-  }
-  out << "\n";
-  const double eMax = 5.;
-  const double dE = 0.1;
-  for (double e = dE; e <= eMax; e += dE) {
-      double total =
-          gasRates.GetElectronCollisionRate(e, 0);
-      out << e << "," << total;
-      for (int i = 0; i < nLevels; ++i) {
-          double rate =
-              gasRates.GetElectronCollisionRate(e, i, 0);
-          out << "," << rate;
-      }
-      out << "\n";
-  }
-  out.close();
-  std::cout << "Collision rates exported!\n";  
-  //--------------------------------------------
 
   MediumConductor graphiteConductor;
   MediumPlastic graphiteDielectric;
@@ -345,184 +289,3 @@ int main(int argc, char *argv[]) {
 
   return 1;
 }
-
- /*std::ofstream outfile("RPC_FieldPotential.csv");
-  outfile << "z_cm, Potential_V, Ex, Ey, Ez, Medium \n";
-
-  int npoints = 1000;
-  double zmin = -0.405;
-  double zmax = -zmin;
-
-  for(int i=0; i<npoints; i++){
-    double ex =0; double ey = 0; double ez =0; double v =0;
-    Medium* medium = nullptr; int status =0;
-
-    double z = zmin +i*(zmax-zmin)/npoints;
-
-    nebem.ElectricField(0., 0., z, ex, ey, ez, v, medium, status);
-
-    outfile << z << "," << v << "," << ex << "," << ey << "," << ez << "," << medium << "\n";
-  }
-  outfile.close();
-
-  ViewField fieldview;
-  fieldview.SetComponent(&nebem);
-
-  TCanvas* c2 = new TCanvas("c2", "Potential Profile", 800, 600);
-  fieldview.SetCanvas(c2);
-  fieldview.SetVoltageRange(-15000,0);
-  fieldview.PlotProfile(0.0, 0.0,  -0.405, 0., 0., 0.405, "v");
-  c2->Update();*/
-
-  //---------------------------------------------NEBEM ENDS HERE----------------------------------------
-
-  // ------------------------------------------------------------
-  // IMPORT DRIFT FIELD
-  // ------------------------------------------------------------
-
-  /*ComponentVoxel driftField;
-
-  driftField.SetMesh(NX, NY, NZ, XMIN, XMAX, YMIN, YMAX, ZMIN, ZMAX);
-  if (!driftField.LoadElectricField("RPC_drift.xyz", "XYZ",true,true))
-  {
-    std::cerr << "Failed to load drift field.\n";
-    return 1;
-  }
-
-  // Region 1 was assigned to the gas during map generation.
-  driftField.SetMedium(1, &gas);
-  driftField.EnableInterpolation();
-
-  // ------------------------------------------------------------
-  // IMPORT TOP WEIGHTING FIELD
-  // ------------------------------------------------------------
-
-  ComponentVoxel topWeightingField;
-  topWeightingField.SetMesh( NX, NY, NZ, XMIN, XMAX, YMIN, YMAX, ZMIN, ZMAX);
-
-  if (!topWeightingField.LoadWeightingField( "RPC_weight_top.xyz", "XYZ", true)) 
-  {
-    std::cerr << "Failed to load top weighting field.\n";
-    return 1;
-  }
-
-  topWeightingField.EnableInterpolation();
-
-  // ------------------------------------------------------------
-  // IMPORT BOTTOM WEIGHTING FIELD
-  // ------------------------------------------------------------
-
-  ComponentVoxel bottomWeightingField;
-  bottomWeightingField.SetMesh(NX, NY, NZ,XMIN, XMAX,YMIN, YMAX,ZMIN, ZMAX );
-
-  if (!bottomWeightingField.LoadWeightingField("RPC_weight_bottom.xyz","XYZ",true)) {
-    std::cerr << "Failed to load bottom weighting field.\n";
-    return 1;
-  }
-
-  bottomWeightingField.EnableInterpolation();
-
-  
-  // ------------------------------------------------------------
-  // SENSOR
-  // ------------------------------------------------------------
-
-  Sensor sensor;
-  // Physical drift field.
-  sensor.AddComponent(&driftField);
-
-  // Weighting fields.
-  sensor.AddElectrode(&topWeightingField,"TopElectrode");
-  sensor.AddElectrode(&bottomWeightingField,"BottomElectrode");
-  
-
-
-  const std::size_t nTimeBins = 200; //the sensor time window
-  const double tmin = 0.;
-  const double tmax = 4;
-  const double tstep = (tmax - tmin) / nTimeBins;
-  sensor.SetTimeWindow(tmin, tstep, nTimeBins);
-
-  TrackHeed track;
-  track.SetSensor(&sensor);
-  track.SetParticle("mu-");
-  track.SetEnergy(4.e9); 
-  track.CrossInactiveMedia(true);
-
-  AvalancheMicroscopic avalMicroscopic;
-  avalMicroscopic.SetSensor(&sensor);
-  const double tMaxWindow = 0.1;
-  avalMicroscopic.SetTimeWindow(0., tMaxWindow);
-  avalMicroscopic.EnableSignalCalculation();
-
-
-  AvalancheGrid avalgrid;
-  avalgrid.SetSensor(&sensor);
-  avalgrid.SetGrid(XMIN, XMAX, NX, YMIN, YMAX, NY, ZMIN, ZMAX, NZ);
-
-  clock_t start = clock();
-
-  const double z0 = 0.41;
-
-  track.NewTrack(0, 0, z0, 0, 0, 0, -1);
-  for(const auto &cluster : track.GetClusters()){
-    for(const auto &electron : cluster.electrons){
-      avalMicroscopic.AvalancheElectron(electron.x, electron.y, electron.z, electron.t, 1.0, 0., 0., 0.);
-      avalgrid.AddElectrons(&avalMicroscopic);
-    }
-  }
-
-  avalgrid.StartGridAvalanche();
-  double duration = (clock() - start) / (double)CLOCKS_PER_SEC;
-
-  //--------------------------------------------SIMULATION DONE-----------------------------------------------
-
-  std::cout << "Simulation duration: " << duration << " s\n";
-
-  // PLOTTING RESULTS
-
-  sensor.ExportSignal("TopElectrode", "Signal_top.csv");
-  sensor.ExportSignal("BottomElectrode", "Signal_bot.csv");
-
-  // Plot induced current.
-  ViewSignal signalView;
-  signalView.SetSensor(&sensor);
-
-  TCanvas* cSignal_top = new TCanvas("cSignal", "Induced Current", 800, 600);
-  signalView.SetCanvas(cSignal_top);
-  signalView.SetLabelY("Induced current [fC/ns]");
-  signalView.PlotSignal("TopElectrode");
-
-  TCanvas* cSignal_bot = new TCanvas("cSignal", " Top Induced Current", 800, 600);
-  signalView.SetCanvas(cSignal_bot);
-  signalView.SetLabelY(" Bottom Induced current [fC/ns]");
-  signalView.PlotSignal("BottomElectrode");
-
-
-  // Integrate the signal to obtain induced charge.
-  sensor.IntegrateSignal("TopElectrode");
-  sensor.IntegrateSignal("BottomElectrode");
-
-  // Export the integrated charge.
-  sensor.ExportSignal("TopElectrode", "Charge_top.csv");
-  sensor.ExportSignal("BottomElectrode", "Charge_bot.csv");
-
-  // Plot induced charge.
-  TCanvas* cCharge_top = new TCanvas("cCharge_top", " Top Induced Charge", 800, 600);
-  signalView.SetCanvas(cCharge_top);
-  signalView.SetLabelY("Induced charge [fC]");
-  signalView.PlotSignal("TopElectrode");
-
-  TCanvas* cCharge_bot = new TCanvas("cCharge_bot", "Bottom Induced Charge", 800, 600);
-  signalView.SetCanvas(cCharge_bot);
-  signalView.SetLabelY("Induced charge [fC]");
-  signalView.PlotSignal("BottomElectrode");
-
-  cSignal_top->Update();
-  cSignal_bot->Update();
-  cCharge_top->Update();
-  cCharge_bot->Update();
-
-  app.Run(true);
-}*/
-
